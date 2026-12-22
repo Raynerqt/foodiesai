@@ -4,6 +4,13 @@ const IMAGENET_STD = [0.229, 0.224, 0.225];
 const RESIZE_SHORT = 256;
 const CROP_SIZE = 224;
 
+const CATEGORY_EMOJI = {
+  "Makanan Utama": "🍛",
+  "Sup & Berkuah": "🍲",
+  "Jajanan & Kue": "🍡",
+  "Salad & Segar": "🥗",
+};
+
 const state = {
   selectedFile: null,
   previewUrl: null,
@@ -15,6 +22,7 @@ const state = {
   activeAlternatives: [],
   currentModelUsed: "",
   lastInferenceMs: null,
+  currentRecipe: null,
 };
 
 const el = {
@@ -31,6 +39,8 @@ const el = {
   clearBtn: document.getElementById("clearBtn"),
   predictBtn: document.getElementById("predictBtn"),
   errorBox: document.getElementById("errorBox"),
+  sampleBtns: document.querySelectorAll(".sample-btn"),
+  openCatalogBtn: document.getElementById("openCatalogBtn"),
   emptyResult: document.getElementById("emptyResult"),
   loadingResult: document.getElementById("loadingResult"),
   recipeResult: document.getElementById("recipeResult"),
@@ -42,10 +52,16 @@ const el = {
   resConfidenceBar: document.getElementById("resConfidenceBar"),
   resModelMeta: document.getElementById("resModelMeta"),
   alternativesList: document.getElementById("alternativesList"),
+  manualToggleBtn: document.getElementById("manualToggleBtn"),
+  manualPickerPanel: document.getElementById("manualPickerPanel"),
+  manualFoodSelect: document.getElementById("manualFoodSelect"),
+  manualApplyBtn: document.getElementById("manualApplyBtn"),
+  copyRecipeBtn: document.getElementById("copyRecipeBtn"),
   resPrep: document.getElementById("resPrep"),
   resCook: document.getElementById("resCook"),
   resServings: document.getElementById("resServings"),
   resDifficulty: document.getElementById("resDifficulty"),
+  ingredientsProgress: document.getElementById("ingredientsProgress"),
   resIngredients: document.getElementById("resIngredients"),
   resSteps: document.getElementById("resSteps"),
   resTipBox: document.getElementById("resTipBox"),
@@ -115,6 +131,48 @@ function setResultView(mode) {
   el.emptyResult.classList.toggle("hidden", mode !== "empty");
   el.loadingResult.classList.toggle("hidden", mode !== "loading");
   el.recipeResult.classList.toggle("hidden", mode !== "recipe");
+  if (mode === "loading") {
+    el.manualPickerPanel?.classList.add("hidden");
+    if (el.manualFoodSelect) el.manualFoodSelect.value = "";
+    if (el.manualApplyBtn) el.manualApplyBtn.disabled = true;
+  }
+}
+
+function updateIngredientsProgress() {
+  const boxes = el.resIngredients.querySelectorAll('input[type="checkbox"]');
+  const checked = el.resIngredients.querySelectorAll('input[type="checkbox"]:checked').length;
+  el.ingredientsProgress.textContent = `${checked}/${boxes.length} siap`;
+}
+
+async function copyCurrentRecipe() {
+  const r = state.currentRecipe;
+  if (!r) return;
+
+  const lines = [
+    `*${r.name}* (${r.region || "Nusantara"})`,
+    r.description || "",
+    "",
+    `⏱️ Persiapan: ${r.prep_time || "-"} | 🔥 Masak: ${r.cook_time || "-"} | 🍽️ Porsi: ${r.servings || "-"}`,
+    "",
+    "*Bahan-bahan:*",
+    ...(r.ingredients || []).map((item) => `- ${item}`),
+    "",
+    "*Langkah Pembuatan:*",
+    ...(r.steps || []).map((step, i) => `${i + 1}. ${step}`),
+  ];
+  if (r.tips) {
+    lines.push("", `💡 *Tips:* ${r.tips}`);
+  }
+
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    el.copyRecipeBtn.textContent = "✓ Tersalin!";
+    setTimeout(() => {
+      el.copyRecipeBtn.textContent = "📋 Salin Resep";
+    }, 1800);
+  } catch {
+    showError("Browser tidak mengizinkan salin otomatis ke clipboard.");
+  }
 }
 
 async function getOrLoadSession(modelName) {
@@ -257,6 +315,9 @@ function renderAlternatives(activeClassId) {
 }
 
 function renderNonFoodResult(prediction) {
+  state.currentRecipe = null;
+  el.copyRecipeBtn.classList.add("hidden");
+
   el.resRegion.textContent = "Non-Kuliner";
   el.resCategory.textContent = "Deteksi Gambar";
   el.resName.textContent = "Bukan makanan Indonesia";
@@ -276,6 +337,9 @@ function renderNonFoodResult(prediction) {
 }
 
 function renderRecipeDetails(recipe, confidencePercent = null, activeClassId = null) {
+  state.currentRecipe = recipe;
+  el.copyRecipeBtn.textContent = "📋 Salin Resep";
+  el.copyRecipeBtn.classList.remove("hidden");
   el.nonFoodNotice.classList.add("hidden");
   el.recipeDetailsSection.classList.remove("hidden");
 
@@ -284,7 +348,11 @@ function renderRecipeDetails(recipe, confidencePercent = null, activeClassId = n
   el.resName.textContent = recipe.name;
   el.resDesc.textContent = recipe.description || "";
 
-  if (confidencePercent !== null) {
+  if (confidencePercent === "MANUAL") {
+    el.resConfidence.textContent = "Manual";
+    el.resConfidenceBar.style.width = "100%";
+    el.resModelMeta.textContent = `Pilihan manual · ${recipe.class_id}`;
+  } else if (confidencePercent !== null) {
     el.resConfidence.textContent = `${confidencePercent.toFixed(1)}%`;
     el.resConfidenceBar.style.width = `${Math.min(100, Math.max(2, confidencePercent))}%`;
     const timeSuffix = state.lastInferenceMs !== null ? ` · ${state.lastInferenceMs} ms` : "";
@@ -308,6 +376,7 @@ function renderRecipeDetails(recipe, confidencePercent = null, activeClassId = n
     const label = document.createElement("label");
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
+    checkbox.addEventListener("change", updateIngredientsProgress);
 
     const span = document.createElement("span");
     span.textContent = item;
@@ -317,11 +386,13 @@ function renderRecipeDetails(recipe, confidencePercent = null, activeClassId = n
     li.appendChild(label);
     el.resIngredients.appendChild(li);
   });
+  updateIngredientsProgress();
 
   el.resSteps.innerHTML = "";
   (recipe.steps || []).forEach((step) => {
     const li = document.createElement("li");
     li.textContent = step;
+    li.addEventListener("click", () => li.classList.toggle("step-done"));
     el.resSteps.appendChild(li);
   });
 
@@ -413,6 +484,50 @@ async function runPrediction() {
   }
 }
 
+async function handleSampleClick(btn) {
+  const sampleUrl = btn.dataset.sample;
+  const filename = btn.dataset.label || "sample.jpg";
+  if (!sampleUrl) return;
+
+  try {
+    showError("");
+    const res = await fetch(sampleUrl);
+    if (!res.ok) throw new Error("Gagal memuat foto contoh.");
+    const blob = await res.blob();
+    const file = new File([blob], filename, { type: blob.type || "image/jpeg" });
+    setSelectedFile(file);
+    await runPrediction();
+  } catch (err) {
+    showError(err.message || "Gagal memproses foto contoh.");
+  }
+}
+
+function populateManualFoodOptions(recipesList) {
+  if (!el.manualFoodSelect) return;
+  el.manualFoodSelect.innerHTML = '<option value="">-- Pilih makanan --</option>';
+  [...recipesList]
+    .sort((a, b) => a.name.localeCompare(b.name, "id"))
+    .forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = item.class_id;
+      opt.textContent = `${item.name} (${item.region})`;
+      el.manualFoodSelect.appendChild(opt);
+    });
+}
+
+function applyManualSelection() {
+  const classId = el.manualFoodSelect?.value;
+  if (!classId) return;
+  const recipeObj = state.recipesMap[classId];
+  if (!recipeObj) {
+    showError(`Resep untuk kelas '${classId}' tidak ditemukan.`);
+    return;
+  }
+  state.lastInferenceMs = null;
+  renderRecipeDetails({ class_id: classId, ...recipeObj }, "MANUAL", classId);
+  el.manualPickerPanel?.classList.add("hidden");
+}
+
 function renderCatalog() {
   const query = el.catalogSearch.value.trim().toLowerCase();
   const category = el.categoryFilter.value;
@@ -441,6 +556,10 @@ function renderCatalog() {
 
     const top = document.createElement("div");
 
+    const topRow = document.createElement("div");
+    topRow.className = "catalog-card-top";
+
+    const badges = document.createElement("div");
     const region = document.createElement("span");
     region.className = "badge-region";
     region.textContent = item.region;
@@ -449,20 +568,29 @@ function renderCatalog() {
     cat.className = "badge-category";
     cat.textContent = item.category;
 
+    badges.appendChild(region);
+    badges.appendChild(cat);
+
+    const emoji = document.createElement("span");
+    emoji.className = "catalog-emoji";
+    emoji.textContent = CATEGORY_EMOJI[item.category] || "🍽️";
+
+    topRow.appendChild(badges);
+    topRow.appendChild(emoji);
+
     const title = document.createElement("h3");
     title.textContent = item.name;
 
     const desc = document.createElement("p");
     desc.textContent = item.description;
 
-    top.appendChild(region);
-    top.appendChild(cat);
+    top.appendChild(topRow);
     top.appendChild(title);
     top.appendChild(desc);
 
     const footer = document.createElement("div");
     footer.className = "catalog-card-footer";
-    footer.innerHTML = `<span>⏱️ ${item.cook_time}</span><span>Lihat Resep →</span>`;
+    footer.innerHTML = `<span>⏱️ ${item.cook_time} · ${item.difficulty || "Sedang"}</span><span>Lihat Resep →</span>`;
 
     card.appendChild(top);
     card.appendChild(footer);
@@ -527,8 +655,30 @@ async function initApp() {
     }
   });
 
+  el.sampleBtns.forEach((btn) => {
+    btn.addEventListener("click", () => handleSampleClick(btn));
+  });
+
   el.clearBtn.addEventListener("click", clearSelectedFile);
   el.predictBtn.addEventListener("click", runPrediction);
+  el.copyRecipeBtn.addEventListener("click", copyCurrentRecipe);
+  if (el.manualToggleBtn && el.manualPickerPanel) {
+    el.manualToggleBtn.addEventListener("click", () => {
+      el.manualPickerPanel.classList.toggle("hidden");
+    });
+  }
+  if (el.manualFoodSelect && el.manualApplyBtn) {
+    el.manualFoodSelect.addEventListener("change", () => {
+      el.manualApplyBtn.disabled = !el.manualFoodSelect.value;
+      if (el.manualFoodSelect.value) {
+        applyManualSelection();
+      }
+    });
+    el.manualApplyBtn.addEventListener("click", applyManualSelection);
+  }
+  if (el.openCatalogBtn) {
+    el.openCatalogBtn.addEventListener("click", () => switchTab("catalog"));
+  }
   el.catalogSearch.addEventListener("input", renderCatalog);
   el.categoryFilter.addEventListener("change", renderCatalog);
 
@@ -571,6 +721,7 @@ async function initApp() {
     }
 
     renderCatalog();
+    populateManualFoodOptions(state.recipesList);
 
     // Preload model ONNX default agar prediksi pertama langsung cepat
     await getOrLoadSession(el.modelSelect.value);
