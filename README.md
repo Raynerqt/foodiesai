@@ -5,20 +5,16 @@ Aplikasi web Deep Learning berbasis **PyTorch (`EfficientNet-B0`)** dan **FastAP
 ## Struktur Project
 
 ```text
-├── efficientnet_b0_v3_best.pth  # Checkpoint model terbaik (default)
-├── efficientnet_b0_v3_final.pth # Checkpoint model akhir
+├── efficientnet_b0_v3_best.pth  # Checkpoint model terbaik v3
+├── efficientnet_b0_v3_final.pth # Checkpoint model akhir v3
 ├── model_meta_v2.json           # Daftar 32 kelas output model (0..31)
-├── requirements.txt             # Daftar dependensi Python
-├── Dockerfile                   # Konfigurasi container (Hugging Face Spaces / Railway / Cloud Run)
-├── app/
-│   ├── main.py                  # Server FastAPI & endpoint REST API
-│   ├── model.py                 # Loader EfficientNet-B0 & inferensi PyTorch
-│   └── data/
-│       └── recipes.json         # Database 36 resep makanan
-└── static/
-    ├── index.html               # Halaman utama web
-    ├── styles.css               # Styling UI
-    └── app.js                   # Logika upload, prediksi, & katalog resep
+├── vercel.json                  # Konfigurasi deploy static Vercel (output: public/)
+├── public/                      # Versi static Vercel (ONNX Web + 36 resep)
+├── scripts/export_onnx.py       # Export .pth -> .onnx ke public/models/
+├── requirements.txt             # Dependensi Python (untuk server lokal FastAPI)
+├── Dockerfile                   # Alternatif container backend FastAPI
+├── app/                         # Backend FastAPI lokal
+└── static/                      # Frontend versi FastAPI lokal
 ```
 
 ## Cara Menjalankan (Lokal)
@@ -37,16 +33,13 @@ Aplikasi web Deep Learning berbasis **PyTorch (`EfficientNet-B0`)** dan **FastAP
    ```
 4. Buka browser dan kunjungi `http://127.0.0.1:8000` (atau `http://127.0.0.1:8000/docs` untuk Swagger UI).
 
-## Cara Deploy (Untuk Demo Kelompok)
+## Cara Deploy ke Vercel (Gratis, 100% Static ONNX Web)
 
-Project ini dilengkapi `Dockerfile` (PyTorch CPU-only, 1 worker, hemat RAM ~312 MB):
+1. Commit & push repo ini ke GitHub (`origin main`).
+2. Buka https://vercel.com/new $\rightarrow$ import repository `foodiesai`.
+3. `vercel.json` otomatis mengarahkan Vercel ke folder `public/` (`framework: null`, `buildCommand: null`), klik **Deploy**.
 
-- **Render.com (Gratis, Tanpa Kartu Kredit — 512 MB RAM):**
-  1. Push repo ini ke GitHub.
-  2. Buka https://dashboard.render.com $\rightarrow$ **New +** $\rightarrow$ **Web Service** $\rightarrow$ pilih repo GitHub.
-  3. Pilih **Runtime: Docker**, pilih plan **Free**, lalu klik **Create Web Service**.
-- **Railway (Trial Credit Gratis \$5, Tanpa Kartu Kredit):**
-  - Hubungkan repo GitHub project ini; `Dockerfile` otomatis membaca variabel `$PORT` dari platform.
+*(Alternatif Docker backend tersedia di `Dockerfile` untuk Render/Railway.)*
 
 ## Endpoint API
 

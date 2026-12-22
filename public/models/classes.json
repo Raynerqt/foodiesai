@@ -1,0 +1,8 @@
+{
+  "default_model": "efficientnet_b0_v3_best.onnx",
+  "available_models": [
+    "efficientnet_b0_v3_best.onnx",
+    "efficientnet_b0_v3_final.onnx"
+  ],
+  "meta_file": "model_meta_v2.json"
+}
