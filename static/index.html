@@ -22,7 +22,7 @@
         <div class="brand-icon" aria-hidden="true">🍲</div>
         <div>
           <span class="brand-title">DapurVision</span>
-          <span class="brand-sub">EfficientNet-B0 · 31 Kuliner Nusantara</span>
+          <span class="brand-sub">EfficientNet-B0 v3 · 32 Kelas (31 Kuliner + Non-Makanan)</span>
         </div>
       </div>
 
@@ -58,7 +58,7 @@
             <div class="model-picker">
               <label for="modelSelect">Checkpoint:</label>
               <select id="modelSelect" aria-label="Pilih checkpoint model">
-                <option value="efficientnet_b0_best.pth">efficientnet_b0_best.pth</option>
+                <option value="efficientnet_b0_v3_best.pth">efficientnet_b0_v3_best.pth</option>
               </select>
             </div>
           </div>
@@ -118,7 +118,7 @@
           <div id="loadingResult" class="loading-result hidden">
             <div class="spinner" aria-hidden="true"></div>
             <h3>Menganalisis Gambar...</h3>
-            <p>Model EfficientNet-B0 sedang mengekstrak fitur visual dan menghitung probabilitas 31 kelas.</p>
+            <p>Model EfficientNet-B0 sedang mengekstrak fitur visual dan menghitung probabilitas kelas.</p>
           </div>
 
           <div id="recipeResult" class="recipe-result hidden">
@@ -144,40 +144,51 @@
               <div id="alternativesList" class="alternatives-list"></div>
             </div>
 
-            <div class="recipe-meta-grid">
-              <div class="meta-item">
-                <span class="meta-label">Persiapan</span>
-                <strong id="resPrep">-</strong>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Waktu Masak</span>
-                <strong id="resCook">-</strong>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Porsi</span>
-                <strong id="resServings">-</strong>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Tingkat</span>
-                <strong id="resDifficulty">-</strong>
-              </div>
+            <div id="nonFoodNotice" class="non-food-notice hidden">
+              <div class="non-food-icon" aria-hidden="true">🚫</div>
+              <h3>Bukan makanan Indonesia</h3>
+              <p>
+                Gambar ini terdeteksi sebagai bukan makanan Indonesia, sehingga sistem tidak mencari resep.
+                Silakan unggah foto hidangan Nusantara lain atau pilih prediksi alternatif di atas jika sesuai.
+              </p>
             </div>
 
-            <div class="recipe-columns">
-              <div class="recipe-block">
-                <h3>🛒 Bahan-bahan</h3>
-                <ul id="resIngredients" class="ingredients-list"></ul>
+            <div id="recipeDetailsSection">
+              <div class="recipe-meta-grid">
+                <div class="meta-item">
+                  <span class="meta-label">Persiapan</span>
+                  <strong id="resPrep">-</strong>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Waktu Masak</span>
+                  <strong id="resCook">-</strong>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Porsi</span>
+                  <strong id="resServings">-</strong>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Tingkat</span>
+                  <strong id="resDifficulty">-</strong>
+                </div>
               </div>
 
-              <div class="recipe-block">
-                <h3>🔥 Langkah Pembuatan</h3>
-                <ol id="resSteps" class="steps-list"></ol>
-              </div>
-            </div>
+              <div class="recipe-columns">
+                <div class="recipe-block">
+                  <h3>🛒 Bahan-bahan</h3>
+                  <ul id="resIngredients" class="ingredients-list"></ul>
+                </div>
 
-            <div id="resTipBox" class="tip-box">
-              <strong>💡 Tips Memasak:</strong>
-              <span id="resTip"></span>
+                <div class="recipe-block">
+                  <h3>🔥 Langkah Pembuatan</h3>
+                  <ol id="resSteps" class="steps-list"></ol>
+                </div>
+              </div>
+
+              <div id="resTipBox" class="tip-box">
+                <strong>💡 Tips Memasak:</strong>
+                <span id="resTip"></span>
+              </div>
             </div>
           </div>
         </div>

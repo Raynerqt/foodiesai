@@ -1,10 +1,8 @@
 {
-  "default_model": "efficientnet_b0_best.onnx",
-  "available_models": [
-    "efficientnet_b0_best.onnx",
-    "efficientnet_b0_final.onnx"
-  ],
-  "classes": [
+  "model_name": "efficientnet_b0_v2",
+  "num_classes": 32,
+  "non_food_class": "bukan_makanan",
+  "class_names": [
     "asinan_jakarta",
     "ayam_betutu",
     "ayam_bumbu_rujak",
@@ -35,6 +33,7 @@
     "sate",
     "soerabi",
     "soto",
-    "tahu_telur"
+    "tahu_telur",
+    "bukan_makanan"
   ]
 }

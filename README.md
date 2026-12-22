@@ -1,13 +1,15 @@
 # DapurVision — Pengenal Makanan & Resep Nusantara
 
-Aplikasi web Deep Learning berbasis **PyTorch (`EfficientNet-B0`)** dan **FastAPI** untuk mengenali 31 jenis makanan khas Indonesia dari foto serta menampilkan resep lengkapnya.
+Aplikasi web Deep Learning berbasis **PyTorch (`EfficientNet-B0`)** dan **FastAPI** untuk mengenali 31 jenis makanan khas Indonesia (ditambah kelas filter `bukan_makanan`) dari foto serta menampilkan resep lengkapnya.
 
 ## Struktur Project
 
 ```text
-├── efficientnet_b0_best.pth     # Checkpoint model terbaik
-├── efficientnet_b0_final.pth    # Checkpoint model akhir
+├── efficientnet_b0_v3_best.pth  # Checkpoint model terbaik (default)
+├── efficientnet_b0_v3_final.pth # Checkpoint model akhir
+├── model_meta_v2.json           # Daftar 32 kelas output model (0..31)
 ├── requirements.txt             # Daftar dependensi Python
+├── Dockerfile                   # Konfigurasi container (Hugging Face Spaces / Railway / Cloud Run)
 ├── app/
 │   ├── main.py                  # Server FastAPI & endpoint REST API
 │   ├── model.py                 # Loader EfficientNet-B0 & inferensi PyTorch
@@ -33,19 +35,18 @@ Aplikasi web Deep Learning berbasis **PyTorch (`EfficientNet-B0`)** dan **FastAP
    ```powershell
    uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
    ```
-4. Buka browser dan kunjungi `http://127.0.0.1:8000`.
+4. Buka browser dan kunjungi `http://127.0.0.1:8000` (atau `http://127.0.0.1:8000/docs` untuk Swagger UI).
 
 ## Cara Deploy (Untuk Demo Kelompok)
 
-### 1. Deploy 100% ke Vercel (Client-Side ONNX)
-Model PyTorch sudah dikonversi ke ONNX (`public/models/*.onnx`, ±15.4 MB) agar inferensi berjalan langsung di browser menggunakan `onnxruntime-web`, tanpa perlu backend server terpisah.
+Project ini dilengkapi `Dockerfile` (PyTorch CPU-only, 1 worker, hemat RAM ~312 MB):
 
-1. Push project ini ke GitHub (atau deploy langsung via Vercel CLI `npx vercel --prod`).
-2. Di dashboard **Vercel** (`Add New Project`), pilih repo ini.
-3. Konfigurasi otomatis terbaca dari `vercel.json` (`outputDirectory: "public"`, `framework: null`), lalu klik **Deploy**.
-
-### 2. Alternatif Docker (Hugging Face Spaces / Railway / Cloud Run)
-Project ini juga dilengkapi `Dockerfile` (CPU-only PyTorch, port `7860` / `$PORT`) jika ingin menjalankan backend FastAPI secara terpisah.
+- **Render.com (Gratis, Tanpa Kartu Kredit — 512 MB RAM):**
+  1. Push repo ini ke GitHub.
+  2. Buka https://dashboard.render.com $\rightarrow$ **New +** $\rightarrow$ **Web Service** $\rightarrow$ pilih repo GitHub.
+  3. Pilih **Runtime: Docker**, pilih plan **Free**, lalu klik **Create Web Service**.
+- **Railway (Trial Credit Gratis \$5, Tanpa Kartu Kredit):**
+  - Hubungkan repo GitHub project ini; `Dockerfile` otomatis membaca variabel `$PORT` dari platform.
 
 ## Endpoint API
 

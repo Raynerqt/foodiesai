@@ -40,6 +40,8 @@ const el = {
   resSteps: document.getElementById("resSteps"),
   resTipBox: document.getElementById("resTipBox"),
   resTip: document.getElementById("resTip"),
+  nonFoodNotice: document.getElementById("nonFoodNotice"),
+  recipeDetailsSection: document.getElementById("recipeDetailsSection"),
   catalogSearch: document.getElementById("catalogSearch"),
   categoryFilter: document.getElementById("categoryFilter"),
   catalogGrid: document.getElementById("catalogGrid"),
@@ -105,7 +107,42 @@ function setResultView(mode) {
   el.recipeResult.classList.toggle("hidden", mode !== "recipe");
 }
 
+function renderAlternatives(activeClassId) {
+  el.alternativesList.innerHTML = "";
+  if (state.activeAlternatives.length > 0) {
+    state.activeAlternatives.forEach((alt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `alt-pill ${alt.class_id === activeClassId ? "active" : ""}`;
+      btn.textContent = `${alt.name} (${alt.confidence_percent.toFixed(1)}%)`;
+      btn.addEventListener("click", () => selectAlternative(alt));
+      el.alternativesList.appendChild(btn);
+    });
+  }
+}
+
+function renderNonFoodResult(prediction) {
+  el.resRegion.textContent = "Non-Kuliner";
+  el.resCategory.textContent = "Deteksi Gambar";
+  el.resName.textContent = "Bukan makanan Indonesia";
+  el.resDesc.textContent =
+    "Model mendeteksi gambar yang diunggah bukan makanan Indonesia (kelas bukan_makanan), sehingga resep tidak ditampilkan.";
+
+  const conf = prediction.confidence_percent ?? 0;
+  el.resConfidence.textContent = `${conf.toFixed(1)}%`;
+  el.resConfidenceBar.style.width = `${Math.min(100, Math.max(2, conf))}%`;
+  el.resModelMeta.textContent = `${state.currentModelUsed} · ${state.currentDevice.toUpperCase()}`;
+
+  el.nonFoodNotice.classList.remove("hidden");
+  el.recipeDetailsSection.classList.add("hidden");
+  renderAlternatives(prediction.class_id);
+  setResultView("recipe");
+}
+
 function renderRecipeDetails(recipe, confidencePercent = null, activeClassId = null) {
+  el.nonFoodNotice.classList.add("hidden");
+  el.recipeDetailsSection.classList.remove("hidden");
+
   el.resRegion.textContent = recipe.region || "Nusantara";
   el.resCategory.textContent = recipe.category || "Kuliner";
   el.resName.textContent = recipe.name;
@@ -158,22 +195,15 @@ function renderRecipeDetails(recipe, confidencePercent = null, activeClassId = n
     el.resTipBox.classList.add("hidden");
   }
 
-  el.alternativesList.innerHTML = "";
-  if (state.activeAlternatives.length > 0) {
-    state.activeAlternatives.forEach((alt) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `alt-pill ${alt.class_id === (activeClassId || recipe.class_id) ? "active" : ""}`;
-      btn.textContent = `${alt.name} (${alt.confidence_percent.toFixed(1)}%)`;
-      btn.addEventListener("click", () => selectAlternative(alt));
-      el.alternativesList.appendChild(btn);
-    });
-  }
-
+  renderAlternatives(activeClassId || recipe.class_id);
   setResultView("recipe");
 }
 
 async function selectAlternative(alt) {
+  if (alt.class_id === "bukan_makanan" || alt.is_food === false) {
+    renderNonFoodResult(alt);
+    return;
+  }
   try {
     const res = await fetch(`/api/recipes/${encodeURIComponent(alt.class_id)}`);
     if (!res.ok) throw new Error("Gagal memuat resep alternatif.");
@@ -211,11 +241,15 @@ async function runPrediction() {
     state.currentDevice = data.device;
     state.activeAlternatives = data.alternatives || [];
 
-    renderRecipeDetails(
-      data.recipe,
-      data.prediction.confidence_percent,
-      data.prediction.class_id
-    );
+    if (data.is_food === false || !data.recipe) {
+      renderNonFoodResult(data.prediction);
+    } else {
+      renderRecipeDetails(
+        data.recipe,
+        data.prediction.confidence_percent,
+        data.prediction.class_id
+      );
+    }
   } catch (err) {
     setResultView("empty");
     showError(err.message || "Terjadi kesalahan saat menghubungi server.");

@@ -19,12 +19,13 @@ RUN pip install --upgrade pip && \
 
 COPY app ./app
 COPY static ./static
-COPY efficientnet_b0_best.pth efficientnet_b0_final.pth ./
+COPY model_meta_v2.json ./
+COPY *.pth ./
 
 # Non-root user for Hugging Face Spaces & container security
 RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
 USER appuser
 
-EXPOSE 7860
+EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers"]

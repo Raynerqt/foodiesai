@@ -13,14 +13,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 
-from app.model import CLASS_NAMES, FoodClassifier
+from app.model import CLASS_NAMES, NON_FOOD_CLASS, FoodClassifier
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RECIPES_PATH = Path(__file__).resolve().parent / "data" / "recipes.json"
 STATIC_DIR = BASE_DIR / "static"
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 
-DEFAULT_MODEL = os.getenv("MODEL_NAME", "efficientnet_b0_best.pth")
+DEFAULT_MODEL = os.getenv("MODEL_NAME", "efficientnet_b0_v3_best.pth")
 
 classifier = FoodClassifier(weights_dir=BASE_DIR, default_model=DEFAULT_MODEL)
 recipes_db: dict[str, dict[str, Any]] = {}
@@ -31,7 +31,7 @@ def load_recipes() -> dict[str, dict[str, Any]]:
     with RECIPES_PATH.open("r", encoding="utf-8") as f:
         data: dict[str, dict[str, Any]] = json.load(f)
 
-    missing = [cls for cls in CLASS_NAMES if cls not in data]
+    missing = [cls for cls in CLASS_NAMES if cls != NON_FOOD_CLASS and cls not in data]
     if missing:
         raise RuntimeError(f"Resep belum tersedia untuk kelas: {missing}")
     return data
@@ -135,6 +135,18 @@ async def predict_food(
 
     enriched_top_k = []
     for item in result["top_k"]:
+        if item["class_id"] == NON_FOOD_CLASS:
+            enriched_top_k.append(
+                {
+                    **item,
+                    "name": "Bukan Makanan Indonesia",
+                    "region": "Non-Kuliner",
+                    "category": "Deteksi Gambar",
+                    "is_food": False,
+                }
+            )
+            continue
+
         recipe_meta = recipes_db.get(item["class_id"], {})
         enriched_top_k.append(
             {
@@ -142,15 +154,23 @@ async def predict_food(
                 "name": recipe_meta.get("name", item["class_id"]),
                 "region": recipe_meta.get("region", "Nusantara"),
                 "category": recipe_meta.get("category", "Kuliner"),
+                "is_food": True,
             }
         )
 
     top_class_id = result["top_prediction"]["class_id"]
-    top_recipe = {"class_id": top_class_id, **recipes_db[top_class_id]}
+    is_food = top_class_id != NON_FOOD_CLASS
+    top_recipe = (
+        {"class_id": top_class_id, **recipes_db[top_class_id]}
+        if is_food
+        else None
+    )
 
     return {
         "model_used": result["model_used"],
         "device": result["device"],
+        "is_food": is_food,
+        "message": "Bukan makanan Indonesia" if not is_food else None,
         "prediction": enriched_top_k[0],
         "alternatives": enriched_top_k,
         "recipe": top_recipe,

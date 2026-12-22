@@ -787,6 +787,33 @@ body {
   border-top: 1px solid var(--border);
 }
 
+.non-food-notice {
+  margin-top: 20px;
+  padding: 24px 20px;
+  border-radius: var(--radius-md);
+  background: #fdf3f2;
+  border: 1px solid #f4cbc6;
+  text-align: center;
+}
+
+.non-food-icon {
+  font-size: 2.3rem;
+  margin-bottom: 8px;
+}
+
+.non-food-notice h3 {
+  font-size: 1.15rem;
+  color: #9e2a1f;
+  margin-bottom: 6px;
+}
+
+.non-food-notice p {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  max-width: 480px;
+  margin: 0 auto;
+}
+
 /* FOOTER */
 .footer {
   border-top: 1px solid var(--border);
