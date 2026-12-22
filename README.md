@@ -9,7 +9,7 @@ Aplikasi web Deep Learning berbasis **PyTorch (`EfficientNet-B0`)** dan **FastAP
 ├── efficientnet_b0_v3_final.pth # Checkpoint model akhir v3
 ├── model_meta_v2.json           # Daftar 32 kelas output model (0..31)
 ├── vercel.json                  # Konfigurasi deploy static Vercel (output: public/)
-├── public/                      # Versi static Vercel (ONNX Web + 36 resep)
+├── public/                      # Versi static Vercel (ONNX Web + 31 resep)
 ├── scripts/export_onnx.py       # Export .pth -> .onnx ke public/models/
 ├── requirements.txt             # Dependensi Python (untuk server lokal FastAPI)
 ├── Dockerfile                   # Alternatif container backend FastAPI
@@ -44,6 +44,6 @@ Aplikasi web Deep Learning berbasis **PyTorch (`EfficientNet-B0`)** dan **FastAP
 ## Endpoint API
 
 - `GET /api/health` — Cek status server, device (`CPU`/`CUDA`), dan daftar checkpoint `.pth`
-- `GET /api/recipes` — Daftar seluruh 36 resep makanan
+- `GET /api/recipes` — Daftar seluruh 31 resep makanan
 - `GET /api/recipes/{class_id}` — Detail resep berdasarkan ID kelas
 - `POST /api/predict` — Unggah gambar (`file`), dapatkan Top-3 prediksi & resep lengkap
