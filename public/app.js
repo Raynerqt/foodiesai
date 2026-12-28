@@ -725,11 +725,15 @@ async function initApp() {
 
     // Preload model ONNX default agar prediksi pertama langsung cepat
     await getOrLoadSession(el.modelSelect.value);
-    el.modelStatus.classList.add("ready");
-    el.statusText.textContent = `Siap · ONNX Web · ${state.classes.length} Kelas`;
+    el.modelStatus?.classList.add("ready");
+    if (el.statusText) {
+      el.statusText.textContent = `Siap · ONNX Web · ${state.classes.length} Kelas`;
+    }
   } catch (err) {
-    el.modelStatus.classList.add("error");
-    el.statusText.textContent = "Gagal memuat model ONNX";
+    el.modelStatus?.classList.add("error");
+    if (el.statusText) {
+      el.statusText.textContent = "Gagal memuat model ONNX";
+    }
     showError(err.message || "Gagal menginisialisasi model ONNX di browser.");
   }
 }

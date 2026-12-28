@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261225" />
+  <link rel="stylesheet" href="./styles.css?v=20261228" />
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 </head>
 <body>
@@ -18,21 +18,13 @@
     <div class="container topbar-inner">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">🍲</div>
-        <div>
-          <span class="brand-title">DapurVision</span>
-          <span class="brand-sub">EfficientNet-B0 v3 · 32 Kelas (ONNX Web)</span>
-        </div>
+        <span class="brand-title">DapurVision</span>
       </div>
 
       <nav class="nav-tabs" aria-label="Navigasi utama">
         <button class="nav-tab active" data-tab="detect" type="button">Deteksi Foto</button>
         <button class="nav-tab" data-tab="catalog" type="button">Katalog 31 Resep</button>
       </nav>
-
-      <div class="model-status" id="modelStatus">
-        <span class="status-dot"></span>
-        <span id="statusText">Memuat model ONNX...</span>
-      </div>
     </div>
   </header>
 
@@ -305,6 +297,6 @@
     </div>
   </footer>
 
-  <script src="./app.js?v=20261225"></script>
+  <script src="./app.js?v=20261228"></script>
 </body>
 </html>

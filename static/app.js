@@ -536,8 +536,10 @@ async function initApp() {
     if (!healthRes.ok) throw new Error("Server health check gagal.");
     const health = await healthRes.json();
 
-    el.modelStatus.classList.add("ready");
-    el.statusText.textContent = `Siap · ${health.device.toUpperCase()} · ${health.num_classes} Kelas`;
+    el.modelStatus?.classList.add("ready");
+    if (el.statusText) {
+      el.statusText.textContent = `Siap · ${health.device.toUpperCase()} · ${health.num_classes} Kelas`;
+    }
 
     if (Array.isArray(health.available_models) && health.available_models.length > 0) {
       el.modelSelect.innerHTML = "";
@@ -557,8 +559,10 @@ async function initApp() {
       populateManualFoodOptions(state.recipes);
     }
   } catch (err) {
-    el.modelStatus.classList.add("error");
-    el.statusText.textContent = "Server tidak terhubung";
+    el.modelStatus?.classList.add("error");
+    if (el.statusText) {
+      el.statusText.textContent = "Server tidak terhubung";
+    }
     showError("Gagal memuat status model dari backend FastAPI.");
   }
 }

@@ -75,17 +75,17 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
 }
 
 .brand-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
   background: linear-gradient(135deg, #e5a93c, #c84b1e);
   display: grid;
   place-items: center;
-  font-size: 1.28rem;
+  font-size: 1.42rem;
   box-shadow: 0 6px 16px rgba(229, 169, 60, 0.28);
   border: 1px solid rgba(255, 240, 210, 0.35);
 }
@@ -94,9 +94,9 @@ body {
   display: block;
   font-family: "Fraunces", Georgia, serif;
   font-weight: 700;
-  font-size: 1.2rem;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   color: #fff7eb;
 }
 
